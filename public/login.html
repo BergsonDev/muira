@@ -50,13 +50,18 @@
 
         <p id="feedback" class="feedback" role="alert" aria-live="polite"></p>
 
-        <button class="btn btn-primary" type="submit">Entrar</button>
+        <button class="btn btn-primary" type="submit" id="submit-btn">Entrar</button>
+
+        <p class="auth-switch">
+          <span id="mode-text">Não tem conta?</span>
+          <button type="button" id="toggle-mode" class="link-button">Criar conta</button>
+        </p>
       </form>
 
-      <p class="note">Acesso de demonstração · autenticação local</p>
+      <p class="note">Autenticação via Firebase</p>
     </section>
   </main>
 
-  <script src="js/login.js"></script>
+  <script type="module" src="js/login.js"></script>
 </body>
 </html>

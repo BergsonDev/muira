@@ -1,5 +1,6 @@
 import express from "express";
-import { db } from "./firebase";
+import type { NextFunction, Request, Response } from "express";
+import {auth, db } from "./firebase";
 import type {ProductGeneric} from './schemas/InterfaceProductGenerice';
 const server = express();
 const PORT = 8080;
@@ -10,7 +11,24 @@ server.use(express.static("public"));
 const nfts = db.collection("nfts");
 const artsDigitals = db.collection("artsDigitals");
 
-server.post("/api/nfts", async (req, res)=>{
+async function autenticar(req: Request, res: Response, next: NextFunction) {
+    const cabecalho = req.headers.authorization ?? "";
+    const token = cabecalho.startsWith("Bearer ") ? cabecalho.slice(7) : "";
+
+    if (!token) {
+        res.status(401).json({ erro: "Você precisa estar logado." });
+        return;
+    }
+
+    try {
+        await auth.verifyIdToken(token);
+        next(); // tudo certo: segue para a rota
+    } catch {
+        res.status(401).json({ erro: "Sessão inválida ou expirada." });
+    }
+}
+
+server.post("/api/nfts",autenticar, async (req, res)=>{
     const {
         name,
         description,
@@ -37,7 +55,7 @@ server.post("/api/nfts", async (req, res)=>{
 
 })
 
-server.post("/api/artsDigital", async (req, res)=>{
+server.post("/api/artsDigital",autenticar, async (req, res)=>{
     const {
         name,
         description,
@@ -64,21 +82,21 @@ server.post("/api/artsDigital", async (req, res)=>{
 
 })
 
-server.get("/api/nfts", async (req, res)=>{
+server.get("/api/nfts",autenticar, async (req, res)=>{
     const query = await nfts.orderBy("created_at","desc").get(); 
     const data =query.docs.length == 0 ? []: query.docs.map((doc)=>({id : doc.id, ...doc.data() }))
     res.json(data);
 })
 
 
-server.get("/api/artsDigital", async (req, res)=>{
+server.get("/api/artsDigital",autenticar, async (req, res)=>{
     const query = await artsDigitals.orderBy("created_at","desc").get(); 
     const data = query.docs.length == 0 ? [] : query.docs.map((doc)=>({id : doc.id, ...doc.data() }))
     res.json(data);
 })
 
 
-server.get("/api/nfts/:id", async (req, res)=>{
+server.get("/api/nfts/:id",autenticar, async (req, res)=>{
     const id = String(req.params.id);
     const doc = await nfts.doc(id).get();
     if(!doc.exists){
@@ -90,7 +108,7 @@ server.get("/api/nfts/:id", async (req, res)=>{
 })
 
 
-server.get("/api/artsDigital/:id", async (req, res)=>{
+server.get("/api/artsDigital/:id",autenticar, async (req, res)=>{
     const id = String(req.params.id);
     const doc = await artsDigitals.doc(id).get();
     if(!doc.exists){
@@ -103,7 +121,7 @@ server.get("/api/artsDigital/:id", async (req, res)=>{
 
 
 
-server.delete("/api/nfts/:id", async (req, res)=>{
+server.delete("/api/nfts/:id",autenticar, async (req, res)=>{
     const id = String(req.params.id);
     const query = nfts.doc(id)
     const doc = await query.get()
@@ -117,7 +135,7 @@ server.delete("/api/nfts/:id", async (req, res)=>{
 })
 
 
-server.delete("/api/artsDigital/:id", async (req, res)=>{
+server.delete("/api/artsDigital/:id",autenticar, async (req, res)=>{
     const id = String(req.params.id);
     const query = artsDigitals.doc(id)
     const doc = await query.get()
@@ -130,7 +148,7 @@ server.delete("/api/artsDigital/:id", async (req, res)=>{
     res.status(204).send();
 })
 
-server.put("/api/nfts/:id", async (req, res)=>{
+server.put("/api/nfts/:id",autenticar, async (req, res)=>{
     const id = String(req.params.id);
     const {
         name,
@@ -158,16 +176,16 @@ server.put("/api/nfts/:id", async (req, res)=>{
     const doc = await query.get();
 
     if(!doc.exists){
-        res.status(204).json({erro:"Não foi possível atualizar"})
+        res.status(404).json({erro:"NFT não encontrado."})
         return;
     }
 
-    query.update(nft)
+    await query.update(nft)
     res.json({id : id, ...nft})
 })
 
 
-server.put("/api/artsDigital/:id", async (req, res)=>{
+server.put("/api/artsDigital/:id",autenticar, async (req, res)=>{
     const id = String(req.params.id);
     const {
         name,
@@ -195,11 +213,11 @@ server.put("/api/artsDigital/:id", async (req, res)=>{
     const doc = await query.get();
 
     if(!doc.exists){
-        res.status(204).json({erro:"Não foi possível atualizar"})
+        res.status(404).json({erro:"Arte Digital não encontrada."})
         return;
     }
 
-    query.update(artsDigital)
+    await query.update(artsDigital)
     res.json({id : id, ...artsDigital})
 })
 

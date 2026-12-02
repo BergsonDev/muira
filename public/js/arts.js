@@ -1,5 +1,6 @@
+import { auth, onAuthStateChanged, signOut } from "./firebase.js";
+
 const API_URL = "/api/artsDigital";
-const STORAGE_KEY = "muira:user";
 
 const els = {
   userEmail: document.getElementById("user-email"),
@@ -27,34 +28,47 @@ const els = {
 let items = [];
 let editingId = null;
 let toastTimer = null;
+let started = false;
 
-const user = readUser();
+els.logout.addEventListener("click", logout);
+els.form.addEventListener("submit", handleSubmit);
+els.cancelEdit.addEventListener("click", resetForm);
 
-if (!user) {
-  window.location.replace("login.html");
-} else {
-  els.userEmail.textContent = user.email || "usuário";
-  els.logout.addEventListener("click", logout);
-  els.form.addEventListener("submit", handleSubmit);
-  els.cancelEdit.addEventListener("click", resetForm);
-  loadItems();
-}
-
-function readUser() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return null;
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.replace("login.html");
+    return;
   }
-}
 
-function logout() {
-  localStorage.removeItem(STORAGE_KEY);
+  els.userEmail.textContent = user.email || "usuário";
+
+  if (!started) {
+    started = true;
+    await loadItems();
+  }
+});
+
+async function logout() {
+  await signOut(auth);
   window.location.href = "login.html";
 }
 
 async function api(url, options = {}) {
-  const config = { ...options, headers: { ...(options.headers || {}) } };
+  const user = auth.currentUser;
+
+  if (!user) {
+    window.location.replace("login.html");
+    throw new Error("Sessão expirada. Faça login novamente.");
+  }
+
+  const token = await user.getIdToken();
+  const config = {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: `Bearer ${token}`,
+    },
+  };
 
   if (options.body) {
     config.headers["Content-Type"] = "application/json";
@@ -70,6 +84,12 @@ async function api(url, options = {}) {
     } catch {
       data = text;
     }
+  }
+
+  if (response.status === 401) {
+    await signOut(auth);
+    window.location.replace("login.html");
+    throw new Error("Sessão expirada. Faça login novamente.");
   }
 
   if (!response.ok) {

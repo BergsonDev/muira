@@ -236,6 +236,29 @@ input:focus {
   text-transform: uppercase;
 }
 
+.auth-switch {
+  margin: 15px 0 0;
+  color: #7f9c79;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--third);
+}
+
 @keyframes rise {
   from {
     opacity: 0;
