@@ -1,7 +1,7 @@
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
-import {auth, db } from "./firebase";
-import type {ProductGeneric} from './schemas/InterfaceProductGenerice';
+import {auth, db } from "./firebase.js";
+import type {ProductGeneric} from './schemas/InterfaceProductGenerice.js';
 const server = express();
 const PORT = 8080;
 
