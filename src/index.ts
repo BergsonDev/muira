@@ -28,6 +28,10 @@ async function autenticar(req: Request, res: Response, next: NextFunction) {
     }
 }
 
+server.get("/", (req, res) => {
+    res.sendFile("index.html", { root: "public" });
+});
+
 server.post("/api/nfts",autenticar, async (req, res)=>{
     const {
         name,

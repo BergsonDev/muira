@@ -30,6 +30,14 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
+  "engines": {
+    "node": "26.5.1"
+  },
+  "overrides": {
+    "jwks-rsa" : {
+      "jose":"4.15.9"
+    }
+  },
   "dependencies": {
     "express": "^5.3.0",
     "firebase-admin": "^14.5.1"
